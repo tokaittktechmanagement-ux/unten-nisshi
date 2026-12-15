@@ -19,7 +19,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px 80px}
 h1{font-size:22px;line-height:1.2;margin:4px 0 4px;font-weight:800}
 .sub{font-size:13px;color:var(--mut);margin:0 0 12px}
 .pan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.step{font-size:13px;font-weight:800;color:var(--red);margin:0 0 6px}
+.step{font-size:19px;line-height:1.3;font-weight:800;color:var(--red);margin:0 0 8px}
 label.l,.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 select,input,button,textarea{font:inherit;font-size:16px;color:inherit}
 select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
@@ -109,7 +109,13 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan">
- <p class="step">③ 酒気帯び確認・安全運転指示事項</p>
+ <p class="step">③ 点検（出発前に。タップで ✓）</p>
+ <div class="checks" id="checks"></div>
+ <button class="addrow" id="allOk" style="width:100%;margin-top:8px">全部 ✓ にする</button>
+</section>
+
+<section class="pan">
+ <p class="step">④ 酒気帯び確認・安全運転指示事項</p>
  <label class="l" for="safety" style="margin-top:0">安全運転指示事項（空白にしない）</label>
  <input type="text" id="safety" list="safetyList" placeholder="例：車間距離を十分にとる">
  <datalist id="safetyList"></datalist>
@@ -119,7 +125,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan">
- <p class="step">④ 時間・メーター</p>
+ <p class="step">⑤ 時間・メーター</p>
  <div class="row2">
   <div><label class="l" for="tOut">出た時間</label><div class="tm"><input type="time" id="tOut"><button class="dark" data-now="tOut">今</button></div></div>
   <div><label class="l" for="tIn">帰った時間</label><div class="tm"><input type="time" id="tIn"><button class="dark" data-now="tIn">今</button></div></div>
@@ -133,7 +139,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan">
- <p class="step">⑤ 有料道路・給油・指示事項</p>
+ <p class="step">⑥ 有料道路・給油・指示事項</p>
  <span class="l">有料道路　<b style="color:#2f6fb5">行き（往路）</b></span>
  <div class="chips" id="toll"></div>
  <div class="row2" id="tollWhere" hidden>
@@ -150,12 +156,6 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <input type="number" inputmode="decimal" id="fuel" placeholder="入れていなければ空">
  <label class="l" for="note">その他指示事項・気づいたこと</label>
  <textarea id="note" placeholder="なければ空のままでOK"></textarea>
-</section>
-
-<section class="pan">
- <p class="step">⑥ 点検（タップで ✓）</p>
- <div class="checks" id="checks"></div>
- <button class="addrow" id="allOk" style="width:100%;margin-top:8px">全部 ✓ にする</button>
 </section>
 
 <section class="pan">
