@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自動車運転日誌</title>
+<meta name="claude:search" content="業務用自動車の運転日誌をスマホで入れる入力画面。車をえらび、目的・行先・運転者、安全運転指示事項、酒気帯び確認、出発と帰着の時間とメーター、点検項目を入れて保存する。運行記録・乗車記録・アルコールチェック記録のフォーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* 入荷伝票・工具チェックアプリと同じ見た目（鋼のグレー板・黒・赤） */
+:root{color-scheme:light dark;
+ --bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#111,#eef1f3);
+ --mut:light-dark(#5a636b,#9aa4ad);--line:light-dark(#b9c2c9,#3a4147);--red:#e8251a;--redink:#fff;
+ --sel:light-dark(#111,#eef1f3);--selink:light-dark(#fff,#111);--warn:light-dark(#fff4d6,#3b3220);--ok:light-dark(#e3f2e6,#1f3324)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:22px;line-height:1.2;margin:4px 0 4px;font-weight:800}
+.sub{font-size:13px;color:var(--mut);margin:0 0 12px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.step{font-size:13px;font-weight:800;color:var(--red);margin:0 0 6px}
+label.l,.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+select,input,button,textarea{font:inherit;font-size:16px;color:inherit}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+textarea{min-height:70px}
+button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.dark{background:var(--sel);color:var(--selink);border-color:var(--sel);font-weight:600}
+.redbtn{background:var(--red);color:var(--redink);border:0;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:1 1 auto;min-width:56px}
+.chips button[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel);font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tm{display:grid;grid-template-columns:1fr 64px;gap:6px}
+.tm button{padding:0}
+.carinfo{font-size:14px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.carinfo .w{color:var(--red);font-weight:700}
+.alc{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.alc:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.alc h3{font-size:15px;margin:0 0 4px}
+.alc{border:2px solid var(--line);border-radius:12px;padding:10px!important;margin-top:12px!important}
+.alc:first-of-type{margin-top:4px!important}
+.alc.go{border-color:#2f6fb5}.alc.back{border-color:#c77a12}
+.alc .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-10px -10px 8px;padding:8px 10px;border-radius:10px 10px 0 0;color:#fff}
+.alc.go .head{background:#2f6fb5}.alc.back .head{background:#c77a12}
+.alc .head b{font-size:18px}.alc .head span{font-size:14px}
+.alc .drv{font-size:14px;margin:0 0 4px}
+.alc .cand{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.alc .cand button{min-height:40px;font-size:15px}
+.alc .cand button[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel);font-weight:600}
+.saved{font-size:13px;color:#2e7d3c;font-weight:600;margin:0 0 12px;min-height:18px}
+.alc .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bad{background:var(--red)!important;color:var(--redink)!important;border-color:var(--red)!important}
+.kms{font-size:18px;font-weight:800;margin-top:8px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.checks button{min-height:58px;text-align:left;font-size:14px;line-height:1.3;padding:6px 10px}
+.checks button[aria-pressed=true]{background:var(--ok);border-color:#3a7d48;font-weight:600}
+.checks button[aria-pressed=true]::before{content:"✓ ";color:#2e7d3c;font-weight:800}
+.who{display:flex;gap:8px;align-items:center;font-size:15px}
+.who b{font-size:17px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.msg{min-height:22px;font-size:14px;color:var(--red);margin:8px 0 0;font-weight:600}
+.last{border:2px solid var(--red);border-radius:10px;padding:8px 10px;margin:10px 0 8px;font-size:15px;line-height:1.5}
+.last b{color:var(--red)}
+.send{width:100%;min-height:64px;font-size:20px;border-radius:14px}
+.tag{display:inline-block;font-size:12px;background:var(--red);color:var(--redink);border-radius:6px;padding:1px 6px;vertical-align:middle}
+.list{font-size:14px}
+.list .rec{border-top:1px solid var(--line);padding:8px 0}
+.list .rec:first-child{border-top:0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(520px,92vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-serif;background:var(--bg);padding:10px;border-radius:8px;max-height:55vh;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>自動車運転日誌 <span class="tag">試作</span></h1>
+<p class="sub">出発時に入れて、帰着したら続きを入れて、最後に「保存」。とちゅうで閉じても、入れた所はこのスマホに残ります（一時保存）。</p>
+<p class="saved" id="savedMsg"></p>
+
+<section class="pan">
+ <p class="step">① 日にち・車</p>
+ <div class="row2">
+  <div><label class="l" for="day">月日</label><input type="date" id="day"></div>
+  <div><span class="l">昼・翌</span><div class="chips" id="shift"></div></div>
+ </div>
+ <label class="l" for="car">車</label>
+ <select id="car"></select>
+ <div class="carinfo" id="carinfo" hidden></div>
+</section>
+
+<section class="pan">
+ <p class="step">② 目的・行先・乗る人</p>
+ <label class="l" for="purpose">目的</label>
+ <input type="text" id="purpose" list="purposeList" placeholder="例：電車線路設備検修">
+ <datalist id="purposeList"></datalist>
+ <label class="l" for="dest">行先</label>
+ <input type="text" id="dest" list="destList" placeholder="例：米原保守基地">
+ <datalist id="destList"></datalist>
+ <div class="row2">
+  <div><label class="l" for="drvGo">運転者（往路）</label><input type="text" id="drvGo"></div>
+  <div><label class="l" for="drvBack">運転者（復路）</label><input type="text" id="drvBack" placeholder="往路と同じ"></div>
+ </div>
+ <div class="row2">
+  <div><label class="l" for="pasGo">同乗者（往路）</label><input type="text" id="pasGo" placeholder="いなければ空"></div>
+  <div><label class="l" for="pasBack">同乗者（復路）</label><input type="text" id="pasBack" placeholder="往路と同じ"></div>
+ </div>
+</section>
+
+<section class="pan">
+ <p class="step">③ 酒気帯び確認・安全運転指示事項</p>
+ <label class="l" for="safety" style="margin-top:0">安全運転指示事項（空白にしない）</label>
+ <input type="text" id="safety" list="safetyList" placeholder="例：車間距離を十分にとる">
+ <datalist id="safetyList"></datalist>
+ <p class="hint">「今」を押すと時間が入ります。確認者は代理でもOK。一人のときは電話・メールで確認。</p>
+ <p class="hint" id="alcNote" style="font-weight:600;color:var(--ink)"></p>
+ <div id="alcs"></div>
+</section>
+
+<section class="pan">
+ <p class="step">④ 時間・メーター</p>
+ <div class="row2">
+  <div><label class="l" for="tOut">出た時間</label><div class="tm"><input type="time" id="tOut"><button class="dark" data-now="tOut">今</button></div></div>
+  <div><label class="l" for="tIn">帰った時間</label><div class="tm"><input type="time" id="tIn"><button class="dark" data-now="tIn">今</button></div></div>
+ </div>
+ <div class="row2">
+  <div><label class="l" for="mOut">メーター 出（km）</label><input type="number" inputmode="numeric" id="mOut"></div>
+  <div><label class="l" for="mIn">メーター 帰（km）</label><input type="number" inputmode="numeric" id="mIn"></div>
+ </div>
+ <p class="hint" id="mHint">「出」は、前にこの車を使った人の「帰」が入ります。ちがっていたら直してください。</p>
+ <div class="kms" id="kms">走行距離：― km</div>
+</section>
+
+<section class="pan">
+ <p class="step">⑤ 有料道路・給油・指示事項</p>
+ <span class="l">有料道路　<b style="color:#2f6fb5">行き（往路）</b></span>
+ <div class="chips" id="toll"></div>
+ <div class="row2" id="tollWhere" hidden>
+  <div><label class="l" for="tollFrom">どこから</label><input type="text" id="tollFrom" placeholder="例：岐阜羽島IC"></div>
+  <div><label class="l" for="tollTo">どこまで</label><input type="text" id="tollTo" placeholder="例：米原IC"></div>
+ </div>
+ <span class="l">有料道路　<b style="color:#c77a12">帰り（復路）</b></span>
+ <div class="chips" id="tollB"></div>
+ <div class="row2" id="tollBWhere" hidden>
+  <div><label class="l" for="tollBFrom">どこから</label><input type="text" id="tollBFrom" placeholder="例：米原IC"></div>
+  <div><label class="l" for="tollBTo">どこまで</label><input type="text" id="tollBTo" placeholder="例：岐阜羽島IC"></div>
+ </div>
+ <label class="l" for="fuel">燃料補給（L）</label>
+ <input type="number" inputmode="decimal" id="fuel" placeholder="入れていなければ空">
+ <label class="l" for="note">その他指示事項・気づいたこと</label>
+ <textarea id="note" placeholder="なければ空のままでOK"></textarea>
+</section>
+
+<section class="pan">
+ <p class="step">⑥ 点検（タップで ✓）</p>
+ <div class="checks" id="checks"></div>
+ <button class="addrow" id="allOk" style="width:100%;margin-top:8px">全部 ✓ にする</button>
+</section>
+
+<section class="pan">
+ <p class="step">⑦ 保存</p>
+ <div class="who">入れた人：<b id="whoName">（LINE WORKSの名前が自動で入ります）</b></div>
+ <input type="text" id="whoInput" placeholder="入れた人の名前" hidden style="margin-top:6px">
+ <div class="last"><b>保存は、帰着して全部入れ終わってから最後に押してください。</b><br>出発時は押さなくて大丈夫です（入れた所は自動で一時保存されています）。</div>
+ <p class="msg" id="msg"></p>
+ <button class="send redbtn" id="saveBtn">保存（最後に押す）</button>
+ <button id="clearBtn" style="width:100%;margin-top:8px">入れたものを全部消す</button>
+</section>
+
+<section class="pan">
+ <p class="step">このスマホで保存したもの（最近の50件）</p>
+ <div class="list" id="list"></div>
+</section>
+</main>
+
+<dialog id="dlg">
+ <p style="margin-top:0" id="dlgHead"></p>
+ <pre id="preview"></pre>
+ <button class="dark" id="dlgClose" style="width:100%">閉じる</button>
+</dialog>
+
+<script charset="utf-8" src="https://static.worksmobile.net/static/wm/woff/edge/3.7.4/sdk.js"></script>
+<script>
+// ===== 設定 =====
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzLvDLOhZROXUy1ugiNXcNQ7VtRp1oEv1cnV_C-mm3okMMc18no0RS5f-vaF0ARrXdj/exec";   // Googleの受け取り口のURL（https://script.google.com/macros/s/…/exec）。空なら試作（送らない）
+const GAS_KEY = "7qnk5khabwqrzm9u";   // 合言葉（受け取り口のスクリプト プロパティ KEY と同じ文字）
+const WOFF_ID="";   // LINE WORKSでWOFFを登録したときのID
+// 車の一覧（共有フォルダ「新2025：業務用自動車運転日誌251216改訂版.xlsx」の「入力データ」と車ごとのシートから。2026-12-13時点）
+// 2026-12-13 直し：「業務用車両一覧表 2026年度」に合わせて ハイエースの番号 530→332、米１の車検 2026/4/24→2027/4/24（4月・1年毎・いまも使用。日は推測）、銀Wの車検 2027/11/12→2026/12/17（水野さん確認）
+// 2026-12-14 担当者が3つのExcelを直した。日誌Excelから「旧プロ１」のオイル交換シートがなくなったので、米１のオイル交換は空にした。銀Wの車検は車検証記録事項（令和8年10月30日記録）の「有効期間の満了する日 令和9年12月17日」→ 2027/12/17
+// [名前, 登録番号, 車検満了日(Excelの日付番号), 前回オイル交換日, 前回オイル交換km]
+const CARS=[
+ ["NV200バネット","一宮 431 ね 1001",46607,"2026-10-09",46045],
+ ["ミツビシ 新ユニック（青）","滋賀 100 さ 8398",46502,"",null],
+ ["キャラバン","一宮 430 て 2002",46594,"2026-12-07",109970],
+ ["プロボックス 新 １","一宮 430 な 101",46501,"2026-08-24",186400],
+ ["プロボックス 米 １","一宮 430 ま 1001",46501,"",null],
+ ["レジエース","一宮 430 み 1001",46562,"2026-12-07",210860],
+ ["マツダ新白Ｗ","一宮 100 さ 1081",46610,"2026-11-26",316000],
+ ["ミツビシ 銀W","一宮 100 さ 6753",46738,"2026-10-30",20000],
+ ["ミツビシ 旧ユニック（白）","滋賀 100 さ 7444",46659,"2026-08-28",96720],
+ ["イスズ 箱形（工具車）","滋賀 100 す 3572",46406,"",null],
+ ["プロボックス ２０２","一宮 430 さ 202",46614,"2026-07-21",47540],
+ ["ハイエースワゴン","一宮 332 め 3003",46963,"2026-10-09",74700],
+ ["アトラスWキャブ","一宮 430 ち 101",46470,"2026-08-28",173810],
+ ["バネット２","一宮 430 な 2002",46584,"2026-09-28",14960]
+];
+const LEGS=["往路 運転前","往路 運転後","復路 運転前","復路 運転後"];
+// 画面の見出し（行き＝往路、帰り＝復路）
+const LEGUI=[{c:"go",t:"行き（往路）",w:"出発する前"},{c:"go",t:"行き（往路）",w:"現場に着いたとき"},{c:"back",t:"帰り（復路）",w:"現場を出る前"},{c:"back",t:"帰り（復路）",w:"帰着したとき"}];
+const METHODS=["対面","電話","メール","その他"];
+const CHECKS=["ブレーキペダルの踏みしろ","サイドブレーキのひきしろ","タイヤの空気圧・き裂・磨耗・異物","ライト・ウィンカーの点滅具合・汚れ・損傷","バックミラーの写影","ラジエーターの水漏れ","ガソリンの量（1/2以上）","エンジンオイルの量"];
+const KEY="unten_draft",LIST="unten_list",LASTM="unten_lastmeter";
+const $=id=>document.getElementById(id);
+// このスマホの中に入れる（使えないときもこわれないように）
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const excelDate=n=>{const d=new Date(Date.UTC(1899,11,30)+n*864e5);return d;};
+const ymd=d=>`${d.getUTCFullYear()}/${d.getUTCMonth()+1}/${d.getUTCDate()}`;
+const pad=n=>String(n).padStart(2,"0");
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes());};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let st={shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
+
+// ---- 部品を並べる ----
+function chips(box,opts,get,set){
+  box.innerHTML="";
+  opts.forEach(o=>{const b=document.createElement("button");b.textContent=o;b.type="button";
+    b.onclick=()=>{set(o);draw();save();};box.appendChild(b);});
+  box._sync=()=>[...box.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===get()));
+}
+chips($("shift"),["昼","翌"],()=>st.shift,v=>st.shift=v);
+chips($("toll"),["無","有"],()=>st.toll,v=>st.toll=v);
+// 帰りを「有」にしたとき、空なら行きの逆を入れておく
+chips($("tollB"),["無","有"],()=>st.tollB||"無",v=>{st.tollB=v;if(v==="有"&&st.toll==="有"){if(!$("tollBFrom").value)$("tollBFrom").value=$("tollTo").value;if(!$("tollBTo").value)$("tollBTo").value=$("tollFrom").value;}});
+
+const sel=$("car");sel.add(new Option("えらんでください",""));
+CARS.forEach((c,i)=>sel.add(new Option(c[0],i)));
+
+$("alcs").innerHTML=LEGS.map((g,i)=>`<div class="alc ${LEGUI[i].c}" data-i="${i}">
+ <div class="head"><b>${LEGUI[i].t}</b><span>${LEGUI[i].w}（${i%2?"運転のあと":"運転の前"}）</span></div>
+ <p class="drv"></p>
+ <div class="grid">
+  <div><span class="l">酒気帯び</span><div class="chips a-has"></div></div>
+  <div><span class="l">検知器を使った</span><div class="chips a-dev"></div></div>
+ </div>
+ <label class="l">検知器の数字（mg/L）</label><input type="number" inputmode="decimal" step="0.01" min="0" class="a-val">
+ <span class="l">確認方法</span><div class="chips a-method"></div>
+ <label class="l">確認者</label><input type="text" class="a-who" placeholder="名前">
+ <div class="cand"></div>
+ <label class="l">確認時間</label><div class="tm"><input type="time" class="a-time"><button class="dark a-now" type="button">今</button></div>
+ </div>`).join("");
+document.querySelectorAll(".alc").forEach(el=>{
+  const i=+el.dataset.i,a=()=>st.alc[i];
+  chips(el.querySelector(".a-has"),["無","有"],()=>a().has,v=>a().has=v);
+  chips(el.querySelector(".a-dev"),["有","無"],()=>a().dev||"有",v=>a().dev=v);
+  chips(el.querySelector(".a-method"),METHODS,()=>a().method,v=>a().method=v);
+  el.querySelector(".a-who").oninput=e=>{a().who=e.target.value;save();};
+  el.querySelector(".a-time").oninput=e=>{a().time=e.target.value;save();};
+  el.querySelector(".a-val").oninput=e=>{a().val=e.target.value;draw();save();};
+  el.querySelector(".a-now").onclick=()=>{a().time=nowHM();draw();save();};
+});
+
+$("checks").innerHTML=CHECKS.map((c,i)=>`<button type="button" data-i="${i}">${c}</button>`).join("");
+$("checks").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.checks[b.dataset.i]=!st.checks[b.dataset.i];draw();save();});
+$("allOk").onclick=()=>{st.checks=CHECKS.map(()=>true);draw();save();};
+
+document.querySelectorAll("[data-now]").forEach(b=>b.onclick=()=>{$(b.dataset.now).value=nowHM();save();});
+
+// ---- 表示を今の中身にそろえる ----
+const FIELDS=["day","car","purpose","dest","safety","drvGo","drvBack","pasGo","pasBack","tOut","tIn","mOut","mIn","tollFrom","tollTo","tollBFrom","tollBTo","fuel","note"];
+// 往路と復路が同じ運転者なら、確認は「往路 運転前」と「復路 運転後」の2回でいい（2026-12-13 水野さん）
+const names=s=>[...new Set(String(s||"").split(/[、,，・\s\/／]+/).map(x=>x.trim()).filter(Boolean))];
+function legDriver(i){return i<2?$("drvGo").value.trim():($("drvBack").value.trim()||$("drvGo").value.trim());}
+// 確認者の候補：その道の同乗者＋もう一人の運転者（その時の運転者本人はのぞく）
+function legCand(i){const d=legDriver(i);return names([i<2?$("pasGo").value:($("pasBack").value||$("pasGo").value),$("drvGo").value,$("drvBack").value].join("、")).filter(n=>n!==d);}
+function sameDriver(){const g=$("drvGo").value.trim(),b=$("drvBack").value.trim();return !b||b===g;}
+function needLeg(i){return !sameDriver()||i===0||i===3;}
+function draw(){
+  $("shift")._sync();$("toll")._sync();$("tollB")._sync();
+  $("alcNote").textContent=sameDriver()?"往路と復路が同じ運転者なので、確認は2回（往路の運転前・復路の運転後）でOK。":"往路と復路で運転者がちがうので、確認は4回。";
+  $("tollWhere").hidden=st.toll!=="有";$("tollBWhere").hidden=st.tollB!=="有";
+  document.querySelectorAll(".alc").forEach(el=>{
+    const a=st.alc[+el.dataset.i];
+    el.hidden=!needLeg(+el.dataset.i);
+    el.querySelector(".a-has")._sync();el.querySelector(".a-method")._sync();el.querySelector(".a-dev")._sync();
+    const wi=el.querySelector(".a-who");if(document.activeElement!==wi)wi.value=a.who;el.querySelector(".a-time").value=a.time;
+    const i=+el.dataset.i,dn=legDriver(i);
+    el.querySelector(".drv").textContent=(dn?"運転者："+dn:"運転者：（②で入れてください）");
+    const cs=legCand(i),cb=el.querySelector(".cand");
+    cb.innerHTML=cs.length?'<span class="l" style="margin:0;width:100%">確認者をタップでえらぶ</span>'+cs.map(n=>`<button type="button" aria-pressed="${n===a.who}">${esc(n)}</button>`).join(""):'<span class="hint" style="margin:0">同乗者を入れると、ここからえらべます。一人のときは電話・メールで確認した人の名前を入れてください。</span>';
+    cb.querySelectorAll("button").forEach(b=>b.onclick=()=>{a.who=b.textContent;draw();save();});
+    const v=el.querySelector(".a-val");if(document.activeElement!==v)v.value=a.val;
+    const bad=a.has==="有"||(parseFloat(a.val)>0);
+    el.querySelector(".a-has").lastChild.classList.toggle("bad",a.has==="有");
+    v.classList.toggle("bad",parseFloat(a.val)>0);
+    let w=el.querySelector(".w");if(!w){w=document.createElement("p");w.className="msg w";el.appendChild(w);}
+    w.textContent=bad?"⚠ 運転できません。安全運転管理者にすぐ連絡してください。":"";
+  });
+  $("checks").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",!!st.checks[b.dataset.i]));
+  carInfo();kms();
+}
+function carInfo(){
+  const i=$("car").value,box=$("carinfo");
+  if(i===""){box.hidden=true;return;}
+  const c=CARS[i];box.hidden=false;
+  const today=new Date();const sha=excelDate(c[2]);const days=Math.floor((sha-today)/864e5);
+  let h=`登録番号：<b>${esc(c[1])}</b><br>車検満了日：${ymd(sha)}`;
+  if(days<0)h+=` <span class="w">車検が切れています</span>`;else if(days<=60)h+=` <span class="w">あと${days}日</span>`;
+  if(c[3]){
+    const last=new Date(c[3]);const next=new Date(last);next.setMonth(next.getMonth()+6);
+    const nextKm=c[4]+5000;const m=parseFloat($("mIn").value||$("mOut").value);
+    h+=`<br>次のオイル交換：${next.getFullYear()}/${next.getMonth()+1}/${next.getDate()} か ${nextKm.toLocaleString()}km`;
+    if(next<today||(m&&m>=nextKm))h+=` <span class="w">交換の時期をすぎています。報告してください</span>`;
+  }
+  box.innerHTML=h;
+}
+function kms(){
+  const o=parseFloat($("mOut").value),i=parseFloat($("mIn").value);
+  if(!isNaN(o)&&!isNaN(i)){
+    if(i<o){$("kms").textContent="走行距離：帰のメーターが出より小さいです";$("kms").style.color="var(--red)";}
+    else{$("kms").textContent="走行距離："+(i-o).toLocaleString()+" km";$("kms").style.color="";}
+  }else{$("kms").textContent="走行距離：― km";$("kms").style.color="";}
+}
+
+// ---- とちゅうの保存（この端末だけ） ----
+function save(){const d={...st};FIELDS.forEach(f=>d[f]=$(f).value);d._t=nowHM();
+  const ok=LS.set(KEY,JSON.stringify(d));
+  $("savedMsg").textContent=ok?"✓ 一時保存しました（"+d._t+"）":"このスマホでは一時保存できません。閉じると消えます";
+  $("savedMsg").style.color=ok?"":"var(--red)";carInfo();kms();}
+function load(){
+  const d=JSON.parse(LS.get(KEY)||"null");
+  if(d&&d._t)$("savedMsg").textContent="✓ 前に入れたところ（"+d._t+" に一時保存）を出しています";
+  if(d){FIELDS.forEach(f=>{if(d[f]!=null)$(f).value=d[f];});["shift","toll","tollB","alc","checks"].forEach(k=>{if(d[k])st[k]=d[k];});}
+  if(!$("day").value){const t=new Date();$("day").value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;}
+}
+FIELDS.forEach(f=>$(f).addEventListener("input",save));
+["drvGo","drvBack","pasGo","pasBack"].forEach(f=>$(f).addEventListener("input",draw));
+// 「出」のメーター：Googleにある、その車のいちばん新しい「帰」（なければこのスマホで覚えている分）
+function fillMeter(){
+  const i=$("car").value;if(i===""||$("mOut").value)return;
+  const g=lastG[CARS[i][0]],last=g!=null?g:JSON.parse(LS.get(LASTM)||"{}")[i];
+  if(last!=null){$("mOut").value=last;save();}
+}
+$("car").addEventListener("change",()=>{fillMeter();save();});
+
+// 目的・行先は前に入れたものを候補に
+function loadHist(){["purpose","dest","safety"].forEach(k=>{const m=JSON.parse(LS.get("unten_h_"+k)||"[]");$(k+"List").innerHTML=m.map(x=>`<option value="${esc(x)}">`).join("");});}
+function addHist(k,v){if(!v)return;const m=JSON.parse(LS.get("unten_h_"+k)||"[]").filter(x=>x!==v);m.unshift(v);LS.set("unten_h_"+k,JSON.stringify(m.slice(0,30)));}
+
+// ---- 保存 ----
+let busy=false;
+$("saveBtn").onclick=async()=>{
+  if(busy)return;
+  const why=[];
+  const who=me.name||$("whoInput").value.trim();
+  if(!$("day").value)why.push("月日");
+  if($("car").value==="")why.push("車");
+  if(!$("purpose").value.trim())why.push("目的");
+  if(!$("dest").value.trim())why.push("行先");
+  if(!$("drvGo").value.trim())why.push("運転者");
+  if(!$("safety").value.trim())why.push("安全運転指示事項");
+  st.alc.forEach((a,i)=>{if(!needLeg(i))return;if(!a.who.trim()||!a.time)why.push("酒気帯び確認（"+LEGUI[i].t.slice(0,2)+"・"+LEGUI[i].w+"）の確認者・時間");if((a.dev||"有")==="有"&&a.val==="")why.push("酒気帯び確認（"+LEGUI[i].t.slice(0,2)+"・"+LEGUI[i].w+"）の検知器の数字");});
+  if(!$("tOut").value||!$("tIn").value)why.push("出た・帰った時間");
+  if(!$("mOut").value||!$("mIn").value)why.push("メーター");
+  else if(+$("mIn").value<+$("mOut").value)why.push("メーター（帰が出より小さい）");
+  if(st.toll==="有"&&(!$("tollFrom").value.trim()||!$("tollTo").value.trim()))why.push("有料道路（行き）の区間");
+  if(st.tollB==="有"&&(!$("tollBFrom").value.trim()||!$("tollBTo").value.trim()))why.push("有料道路（帰り）の区間");
+  const notDone=CHECKS.filter((c,i)=>!st.checks[i]);if(notDone.length)why.push("点検（あと"+notDone.length+"つ）");
+  if(!who)why.push("入れた人の名前");
+  if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
+  $("msg").textContent="";
+  const c=CARS[$("car").value];const v=f=>$(f).value.trim();
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),saved:new Date().toISOString(),day:v("day"),shift:st.shift,car:c[0],plate:c[1],purpose:v("purpose"),dest:v("dest"),safety:v("safety"),
+    drvGo:v("drvGo"),drvBack:v("drvBack")||v("drvGo"),pasGo:v("pasGo"),pasBack:v("pasBack")||v("pasGo"),
+    alc:st.alc.map((a,i)=>needLeg(i)?a:null),tOut:v("tOut"),tIn:v("tIn"),mOut:+v("mOut"),mIn:+v("mIn"),km:+v("mIn")-+v("mOut"),
+    toll:st.toll,tollFrom:v("tollFrom"),tollTo:v("tollTo"),tollB:st.tollB||"無",tollBFrom:v("tollBFrom"),tollBTo:v("tollBTo"),fuel:v("fuel"),note:v("note"),checks:"全部よし",
+    by:who};
+  if(!me.name)LS.set("unten_who",who);
+  // Googleへ送る（設定が空なら試作：このスマホの中だけ）
+  let head="<b>試作なので、まだこのスマホの中にだけ保存しています。</b><br>本番では、この内容がGoogleの「運転日誌の記録」に1行ずつたまり、会社のパソコンで共有フォルダの運転日誌に入ります。";
+  if(GAS_URL){
+    busy=true;$("saveBtn").disabled=true;$("msg").textContent="送っています…";
+    try{
+      const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:GAS_KEY,userId:me.id,rec})});
+      const j=await r.json();
+      if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
+      head="<b>保存しました。</b>（会社のGoogleに届きました）";
+      $("msg").textContent="";
+    }catch(err){
+      $("msg").textContent="保存できませんでした。入れたものは残っています。電波のいいところで、もう一度「保存」を押してください。（"+err.message+"）";
+      return;
+    }finally{busy=false;$("saveBtn").disabled=false;}
+  }
+  lastG[rec.car]=rec.mIn;
+  const L=JSON.parse(LS.get(LIST)||"[]");L.unshift(rec);LS.set(LIST,JSON.stringify(L.slice(0,50)));
+  const lm=JSON.parse(LS.get(LASTM)||"{}");lm[$("car").value]=rec.mIn;LS.set(LASTM,JSON.stringify(lm));
+  addHist("purpose",rec.purpose);addHist("dest",rec.dest);addHist("safety",rec.safety);loadHist();
+  const lines=[`${rec.day.replace(/-/g,"/")}（${rec.shift}）　${rec.car}（${rec.plate}）`,`目的：${rec.purpose}`,`行先：${rec.dest}`,`安全運転指示事項：${rec.safety}`,
+    `運転者：往路 ${rec.drvGo}／復路 ${rec.drvBack}`,`同乗者：往路 ${rec.pasGo||"なし"}／復路 ${rec.pasBack||"なし"}`,"酒気帯び確認："];
+  rec.alc.forEach((a,i)=>a&&lines.push(`　${LEGS[i]}　酒気帯び${a.has}　検知器${a.dev||"有"}${(a.dev||"有")==="有"?" "+(a.val||0)+"mg/L":""}　${a.method}　${a.who}　${a.time}`));
+  lines.push(`時間：${rec.tOut} → ${rec.tIn}`,`メーター：${rec.mOut.toLocaleString()} → ${rec.mIn.toLocaleString()}（${rec.km.toLocaleString()}km）`,
+    `有料道路（往路）：${rec.toll}${rec.toll==="有"?"（"+rec.tollFrom+"～"+rec.tollTo+"）":""}`,`有料道路（復路）：${rec.tollB}${rec.tollB==="有"?"（"+rec.tollBFrom+"～"+rec.tollBTo+"）":""}`,`燃料補給：${rec.fuel?rec.fuel+"L":"なし"}`);
+  if(rec.note)lines.push("指示事項など："+rec.note);
+  lines.push("点検：全部よし","入れた人："+rec.by);
+  $("dlgHead").innerHTML=head;$("preview").textContent=lines.join("\n");$("dlg").showModal();
+  // 次の日のために、車・目的・行先・運転者だけ残して空にする
+  const keep={car:$("car").value,purpose:v("purpose"),dest:v("dest"),safety:v("safety"),drvGo:v("drvGo")};
+  reset();Object.entries(keep).forEach(([k,x])=>$(k).value=x);$("mOut").value=rec.mIn;save();draw();drawList();
+};
+function reset(){
+  LS.del(KEY);$("savedMsg").textContent="";FIELDS.forEach(f=>$(f).value="");
+  st={shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
+  load();
+}
+{let armT=0;const cb=$("clearBtn"),cbTxt=cb.textContent;
+cb.onclick=()=>{if(armT){clearTimeout(armT);armT=0;cb.textContent=cbTxt;cb.style.color="";reset();draw();return;}
+cb.textContent="もう一度押すと全部消えます（保存したものは消えません）";cb.style.color="#c0392b";
+armT=setTimeout(()=>{armT=0;cb.textContent=cbTxt;cb.style.color="";},4000);};}
+$("dlgClose").onclick=()=>$("dlg").close();
+
+function drawList(){
+  const L=JSON.parse(LS.get(LIST)||"[]");
+  $("list").innerHTML=L.length?L.map(r=>`<div class="rec"><b>${esc(r.day.replace(/-/g,"/"))}（${esc(r.shift)}）${esc(r.car)}</b><br>${esc(r.dest)}　${esc(r.tOut)}→${esc(r.tIn)}　${r.km.toLocaleString()}km　運転：${esc(r.drvGo)}</div>`).join(""):'<p class="hint" style="margin:0">まだありません</p>';
+}
+
+// 名前：LINE WORKSから開いたら自動。ふつうのブラウザなら手で入れる（覚えておく）
+let me={name:"",id:""};
+(async function(){
+  try{
+    if(WOFF_ID&&window.woff){await woff.init({woffId:WOFF_ID});if(woff.isInClient()||woff.isLoggedIn()){const pf=await woff.getProfile();me={name:pf.displayName,id:pf.userId};$("whoName").textContent=me.name;return;}}
+  }catch(err){console.warn(err);}
+  $("whoName").textContent="";$("whoInput").hidden=false;$("whoInput").value=LS.get("unten_who")||"";
+})();
+// 車ごとの、いちばん新しい「メーター帰」をGoogleから（どのスマホで入れた分でも）
+let lastG={};
+async function loadLast(){
+  if(!GAS_URL)return;
+  try{const r=await fetch(GAS_URL+"?a=last&key="+encodeURIComponent(GAS_KEY));const j=await r.json();if(j.ok){lastG=j.last||{};fillMeter();}}catch(err){console.warn(err);}
+}
+load();draw();loadHist();drawList();loadLast();
+</script>
+</body>
+</html>
