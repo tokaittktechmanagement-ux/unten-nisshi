@@ -128,6 +128,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <p class="step">点検（出発前に。タップで ✓）</p>
  <div class="checks" id="checks"></div>
  <button class="addrow" id="allOk" style="width:100%;margin-top:8px">全部 ✓ にする</button>
+ <p class="hint">ガソリンの量（1/2以上）は、帰着したときに見ます。</p>
 </section>
 
 <section class="pan" data-st="end" id="backSec">
@@ -163,6 +164,11 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div><label class="l" for="mIn" id="mInL" style="margin-top:0">メーター 帰（km）</label><input type="number" inputmode="numeric" id="mIn"></div>
  </div>
  <div class="kms" id="kms" data-st="end">走行距離：― km</div>
+</section>
+
+<section class="pan" data-st="end">
+ <p class="step">帰着の点検（タップで ✓）</p>
+ <div class="checks" id="checksEnd"></div>
 </section>
 
 <section class="pan" data-st="end">
@@ -297,9 +303,13 @@ document.querySelectorAll(".alc").forEach(el=>{
   el.querySelector(".a-now").onclick=()=>{a().time=nowHM();draw();save();};
 });
 
-$("checks").innerHTML=CHECKS.map((c,i)=>`<button type="button" data-i="${i}">${c}</button>`).join("");
-$("checks").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.checks[b.dataset.i]=!st.checks[b.dataset.i];draw();save();});
-$("allOk").onclick=()=>{st.checks=CHECKS.map(()=>true);draw();save();};
+// ガソリンの量（1/2以上）は帰着したときの点検（2026-12-19 水野さん）。ほかの7つは出発前
+const GAS_I=6;
+const ckBtn=(c,i)=>`<button type="button" data-i="${i}">${c}</button>`;
+$("checks").innerHTML=CHECKS.map((c,i)=>i===GAS_I?"":ckBtn(c,i)).join("");
+$("checksEnd").innerHTML=ckBtn(CHECKS[GAS_I],GAS_I);
+document.querySelectorAll(".checks button").forEach(b=>b.onclick=()=>{st.checks[b.dataset.i]=!st.checks[b.dataset.i];draw();save();});
+$("allOk").onclick=()=>{st.checks=CHECKS.map((c,i)=>i===GAS_I?!!st.checks[i]:true);draw();save();};
 
 document.querySelectorAll("[data-now]").forEach(b=>b.onclick=()=>{$(b.dataset.now).value=nowHM();save();});
 
@@ -353,7 +363,7 @@ function draw(){
     let w=el.querySelector(".w");if(!w){w=document.createElement("p");w.className="msg w";el.appendChild(w);}
     w.textContent=bad?"⚠ 運転できません。安全運転管理者にすぐ連絡してください。":"";
   });
-  $("checks").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",!!st.checks[b.dataset.i]));
+  document.querySelectorAll(".checks button").forEach(b=>b.setAttribute("aria-pressed",!!st.checks[b.dataset.i]));
   carInfo();kms();
 }
 function carInfo(){
@@ -418,7 +428,7 @@ function needGo(){
   if(!$("purpose").value.trim())why.push("目的");
   if(!$("dest").value.trim())why.push("行先");
   if(!$("drvGo").value.trim())why.push("運転者");
-  const notDone=CHECKS.filter((c,i)=>!st.checks[i]);if(notDone.length)why.push("点検（あと"+notDone.length+"つ）");
+  const notDone=CHECKS.filter((c,i)=>i!==GAS_I&&!st.checks[i]);if(notDone.length)why.push("点検（あと"+notDone.length+"つ）");
   if(!$("safety").value.trim())why.push("安全運転指示事項");
   alcWhy(0,why);
   if(!$("tOut").value)why.push("出た時間");
@@ -445,7 +455,7 @@ function recLines(rec){
   const lines=[`${rec.day.replace(/-/g,"/")}（${rec.shift}）　${rec.car}（${rec.plate}）`,`目的：${rec.purpose}`,`行先：${rec.dest}`,`安全運転指示事項：${rec.safety}`,
     ...(ow||go?[(ow?"片道（復路なし）":"往復"),`運転者：${rec.drvGo}`,`同乗者：${rec.pasGo||"なし"}`]:[`運転者：往路 ${rec.drvGo}／復路 ${rec.drvBack}`,`同乗者：往路 ${rec.pasGo||"なし"}／復路 ${rec.pasBack||"なし"}`]),"酒気帯び確認："];
   rec.alc.forEach((a,i)=>a&&lines.push(`　${LEGS[i]}　酒気帯び${a.has}　検知器${a.dev||"有"}${(a.dev||"有")==="有"?" "+(a.val||0)+"mg/L":""}　${a.method}　${a.who}　${a.time}`));
-  if(go){lines.push(`出た時間：${rec.tOut}`,`メーター 出：${num(rec.mOut)}`,"点検：全部よし","入れた人："+rec.by);return lines;}
+  if(go){lines.push(`出た時間：${rec.tOut}`,`メーター 出：${num(rec.mOut)}`,"点検：出発前の7つよし（ガソリンの量は帰着のとき）","入れた人："+rec.by);return lines;}
   lines.push(`時間：${rec.tOut} → ${rec.tIn}${ow?"（着）":""}`,`メーター：${num(rec.mOut)} → ${num(rec.mIn)}（${num(rec.km)}km）`,
     `有料道路（往路）：${rec.toll}${rec.toll==="有"?"（"+rec.tollFrom+"～"+rec.tollTo+"）":""}`,...(ow?[]:[`有料道路（復路）：${rec.tollB}${rec.tollB==="有"?"（"+rec.tollBFrom+"～"+rec.tollBTo+"）":""}`]),`燃料補給：${rec.fuel?rec.fuel+"L":"なし"}`);
   if(rec.note)lines.push("指示事項など："+rec.note);
@@ -482,6 +492,7 @@ $("saveBtn").onclick=async()=>{
   const who=me.name||$("whoInput").value.trim();
   const why=needGo().map(x=>x+"（出発のところ）");
   st.alc.forEach((a,i)=>{if(i===0||!needLeg(i))return;alcWhy(i,why);});
+  if(!st.checks[GAS_I])why.push("帰着の点検（ガソリンの量）");
   if(!$("tIn").value)why.push(oneWay()?"着いた時間":"帰った時間");
   if(!$("mIn").value)why.push(oneWay()?"メーター 着":"メーター 帰");
   else if($("mOut").value&&+$("mIn").value<+$("mOut").value)why.push("メーター（帰が出より小さい）");
@@ -520,7 +531,7 @@ function applyRec(o){
   $("car").value=String(CARS.findIndex(c=>c[0]===o.car));
   $("mOut").value=(o.mOut===null||o.mOut===undefined||o.mOut==="")?"":o.mOut;
   const def=()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"});
-  st={...st,trip:o.trip||"往復",shift:o.shift||"昼",toll:"無",tollB:"無",alc:LEGS.map((_,k)=>(o.alc&&o.alc[k])||def()),checks:CHECKS.map(()=>true),
+  st={...st,trip:o.trip||"往復",shift:o.shift||"昼",toll:"無",tollB:"無",alc:LEGS.map((_,k)=>(o.alc&&o.alc[k])||def()),checks:CHECKS.map((c,i)=>i!==GAS_I),
     id:o.id,goBy:o.goBy||o.by||"",goSent:"受け取り",mode:"end"};
   $("openBox").hidden=true;save();draw();window.scrollTo(0,0);
   $("savedMsg").textContent="✓ 出発の分を呼び出しました。続きを入れてください";
