@@ -92,6 +92,9 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 
 <section class="pan">
  <p class="step">② 目的・行先・乗る人</p>
+ <span class="l" style="margin-top:0">往復・片道</span>
+ <div class="chips" id="trip"></div>
+ <p class="hint" id="tripHint" hidden>片道（回送など）：行き先に車を置いてくるとき。帰りの欄はなくなり、日誌の復路は斜線になります。</p>
  <label class="l" for="purpose">目的</label>
  <input type="text" id="purpose" list="purposeList" placeholder="例：電車線路設備検修">
  <datalist id="purposeList"></datalist>
@@ -99,12 +102,12 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <input type="text" id="dest" list="destList" placeholder="例：米原保守基地">
  <datalist id="destList"></datalist>
  <div class="row2">
-  <div><label class="l" for="drvGo">運転者（往路）</label><input type="text" id="drvGo"></div>
-  <div><label class="l" for="drvBack">運転者（復路）</label><input type="text" id="drvBack" placeholder="往路と同じ"></div>
+  <div id="drvGoBox"><label class="l" for="drvGo" id="drvGoL">運転者（往路）</label><input type="text" id="drvGo"></div>
+  <div id="drvBackBox"><label class="l" for="drvBack">運転者（復路）</label><input type="text" id="drvBack" placeholder="往路と同じ"></div>
  </div>
  <div class="row2">
-  <div><label class="l" for="pasGo">同乗者（往路）</label><input type="text" id="pasGo" placeholder="いなければ空"></div>
-  <div><label class="l" for="pasBack">同乗者（復路）</label><input type="text" id="pasBack" placeholder="往路と同じ"></div>
+  <div id="pasGoBox"><label class="l" for="pasGo" id="pasGoL">同乗者（往路）</label><input type="text" id="pasGo" placeholder="いなければ空"></div>
+  <div id="pasBackBox"><label class="l" for="pasBack">同乗者（復路）</label><input type="text" id="pasBack" placeholder="往路と同じ"></div>
  </div>
 </section>
 
@@ -128,11 +131,11 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <p class="step">⑤ 時間・メーター</p>
  <div class="row2">
   <div><label class="l" for="tOut">出た時間</label><div class="tm"><input type="time" id="tOut"><button class="dark" data-now="tOut">今</button></div></div>
-  <div><label class="l" for="tIn">帰った時間</label><div class="tm"><input type="time" id="tIn"><button class="dark" data-now="tIn">今</button></div></div>
+  <div><label class="l" for="tIn" id="tInL">帰った時間</label><div class="tm"><input type="time" id="tIn"><button class="dark" data-now="tIn">今</button></div></div>
  </div>
  <div class="row2">
   <div><label class="l" for="mOut">メーター 出（km）</label><input type="number" inputmode="numeric" id="mOut"></div>
-  <div><label class="l" for="mIn">メーター 帰（km）</label><input type="number" inputmode="numeric" id="mIn"></div>
+  <div><label class="l" for="mIn" id="mInL">メーター 帰（km）</label><input type="number" inputmode="numeric" id="mIn"></div>
  </div>
  <p class="hint" id="mHint">「出」は、前にこの車を使った人の「帰」が入ります。ちがっていたら直してください。</p>
  <div class="kms" id="kms">走行距離：― km</div>
@@ -146,11 +149,13 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div><label class="l" for="tollFrom">どこから</label><input type="text" id="tollFrom" placeholder="例：岐阜羽島IC"></div>
   <div><label class="l" for="tollTo">どこまで</label><input type="text" id="tollTo" placeholder="例：米原IC"></div>
  </div>
+ <div id="tollBBox">
  <span class="l">有料道路　<b style="color:#c77a12">帰り（復路）</b></span>
  <div class="chips" id="tollB"></div>
  <div class="row2" id="tollBWhere" hidden>
   <div><label class="l" for="tollBFrom">どこから</label><input type="text" id="tollBFrom" placeholder="例：米原IC"></div>
   <div><label class="l" for="tollBTo">どこまで</label><input type="text" id="tollBTo" placeholder="例：岐阜羽島IC"></div>
+ </div>
  </div>
  <label class="l" for="fuel">燃料補給（L）</label>
  <input type="number" inputmode="decimal" id="fuel" placeholder="入れていなければ空">
@@ -221,7 +226,7 @@ const pad=n=>String(n).padStart(2,"0");
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes());};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-let st={shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
+let st={trip:"往復",shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
 
 // ---- 部品を並べる ----
 function chips(box,opts,get,set){
@@ -231,6 +236,8 @@ function chips(box,opts,get,set){
   box._sync=()=>[...box.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===get()));
 }
 chips($("shift"),["昼","翌"],()=>st.shift,v=>st.shift=v);
+// 往復・片道（片道＝回送などで、行き先に車を置いてくる。2026-12-18 水野さん）
+chips($("trip"),["往復","片道"],()=>st.trip||"往復",v=>st.trip=v);
 chips($("toll"),["無","有"],()=>st.toll,v=>st.toll=v);
 // 帰りを「有」にしたとき、空なら行きの逆を入れておく
 chips($("tollB"),["無","有"],()=>st.tollB||"無",v=>{st.tollB=v;if(v==="有"&&st.toll==="有"){if(!$("tollBFrom").value)$("tollBFrom").value=$("tollTo").value;if(!$("tollBTo").value)$("tollBTo").value=$("tollFrom").value;}});
@@ -274,19 +281,28 @@ const FIELDS=["day","car","purpose","dest","safety","drvGo","drvBack","pasGo","p
 const names=s=>[...new Set(String(s||"").split(/[、,，・\s\/／]+/).map(x=>x.trim()).filter(Boolean))];
 function legDriver(i){return i<2?$("drvGo").value.trim():($("drvBack").value.trim()||$("drvGo").value.trim());}
 // 確認者の候補：その道の同乗者＋もう一人の運転者（その時の運転者本人はのぞく）
-function legCand(i){const d=legDriver(i);return names([i<2?$("pasGo").value:($("pasBack").value||$("pasGo").value),$("drvGo").value,$("drvBack").value].join("、")).filter(n=>n!==d);}
+function legCand(i){const d=legDriver(i);return names([i<2?$("pasGo").value:($("pasBack").value||$("pasGo").value),$("drvGo").value,oneWay()?"":$("drvBack").value].join("、")).filter(n=>n!==d);}
+function oneWay(){return st.trip==="片道";}
 function sameDriver(){const g=$("drvGo").value.trim(),b=$("drvBack").value.trim();return !b||b===g;}
-function needLeg(i){return !sameDriver()||i===0||i===3;}
+function needLeg(i){if(oneWay())return i<2;return !sameDriver()||i===0||i===3;}
 function draw(){
-  $("shift")._sync();$("toll")._sync();$("tollB")._sync();
-  $("alcNote").textContent=sameDriver()?"往路と復路が同じ運転者なので、確認は2回（往路の運転前・復路の運転後）でOK。":"往路と復路で運転者がちがうので、確認は4回。";
+  $("shift")._sync();$("toll")._sync();$("tollB")._sync();$("trip")._sync();
+  const ow=oneWay();
+  $("tripHint").hidden=!ow;
+  ["drvBackBox","pasBackBox","tollBBox"].forEach(k=>$(k).hidden=ow);
+  ["drvGoBox","pasGoBox"].forEach(k=>$(k).style.gridColumn=ow?"1 / -1":"");
+  $("drvGoL").textContent=ow?"運転者":"運転者（往路）";$("pasGoL").textContent=ow?"同乗者":"同乗者（往路）";
+  $("tInL").textContent=ow?"着いた時間":"帰った時間";$("mInL").textContent=ow?"メーター 着（km）":"メーター 帰（km）";
+  $("alcNote").textContent=ow?"片道なので、確認は2回（出発する前・着いたとき）。":sameDriver()?"往路と復路が同じ運転者なので、確認は2回（往路の運転前・復路の運転後）でOK。":"往路と復路で運転者がちがうので、確認は4回。";
   $("tollWhere").hidden=st.toll!=="有";$("tollBWhere").hidden=st.tollB!=="有";
+  $("toll").previousElementSibling.querySelector("b").textContent=ow?"行き（片道）":"行き（往路）";
   document.querySelectorAll(".alc").forEach(el=>{
     const a=st.alc[+el.dataset.i];
     el.hidden=!needLeg(+el.dataset.i);
     el.querySelector(".a-has")._sync();el.querySelector(".a-method")._sync();el.querySelector(".a-dev")._sync();
     const wi=el.querySelector(".a-who");if(document.activeElement!==wi)wi.value=a.who;el.querySelector(".a-time").value=a.time;
     const i=+el.dataset.i,dn=legDriver(i);
+    if(i===1)el.querySelector(".head span").textContent=(ow?"行き先に着いたとき":LEGUI[1].w)+"（運転のあと）";
     el.querySelector(".drv").textContent=(dn?"運転者："+dn:"運転者：（②で入れてください）");
     const cs=legCand(i),cb=el.querySelector(".cand");
     cb.innerHTML=cs.length?'<span class="l" style="margin:0;width:100%">確認者をタップでえらぶ</span>'+cs.map(n=>`<button type="button" aria-pressed="${n===a.who}">${esc(n)}</button>`).join(""):'<span class="hint" style="margin:0">同乗者を入れると、ここからえらべます。一人のときは電話・メールで確認した人の名前を入れてください。</span>';
@@ -332,7 +348,7 @@ function save(){const d={...st};FIELDS.forEach(f=>d[f]=$(f).value);d._t=nowHM();
 function load(){
   const d=JSON.parse(LS.get(KEY)||"null");
   if(d&&d._t)$("savedMsg").textContent="✓ 前に入れたところ（"+d._t+" に一時保存）を出しています";
-  if(d){FIELDS.forEach(f=>{if(d[f]!=null)$(f).value=d[f];});["shift","toll","tollB","alc","checks"].forEach(k=>{if(d[k])st[k]=d[k];});}
+  if(d){FIELDS.forEach(f=>{if(d[f]!=null)$(f).value=d[f];});["trip","shift","toll","tollB","alc","checks"].forEach(k=>{if(d[k])st[k]=d[k];});}
   if(!$("day").value){const t=new Date();$("day").value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;}
 }
 FIELDS.forEach(f=>$(f).addEventListener("input",save));
@@ -366,16 +382,16 @@ $("saveBtn").onclick=async()=>{
   if(!$("mOut").value||!$("mIn").value)why.push("メーター");
   else if(+$("mIn").value<+$("mOut").value)why.push("メーター（帰が出より小さい）");
   if(st.toll==="有"&&(!$("tollFrom").value.trim()||!$("tollTo").value.trim()))why.push("有料道路（行き）の区間");
-  if(st.tollB==="有"&&(!$("tollBFrom").value.trim()||!$("tollBTo").value.trim()))why.push("有料道路（帰り）の区間");
+  if(!oneWay()&&st.tollB==="有"&&(!$("tollBFrom").value.trim()||!$("tollBTo").value.trim()))why.push("有料道路（帰り）の区間");
   const notDone=CHECKS.filter((c,i)=>!st.checks[i]);if(notDone.length)why.push("点検（あと"+notDone.length+"つ）");
   if(!who)why.push("入れた人の名前");
   if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
   $("msg").textContent="";
   const c=CARS[$("car").value];const v=f=>$(f).value.trim();
   const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),saved:new Date().toISOString(),day:v("day"),shift:st.shift,car:c[0],plate:c[1],purpose:v("purpose"),dest:v("dest"),safety:v("safety"),
-    drvGo:v("drvGo"),drvBack:v("drvBack")||v("drvGo"),pasGo:v("pasGo"),pasBack:v("pasBack")||v("pasGo"),
+    trip:st.trip||"往復",drvGo:v("drvGo"),drvBack:oneWay()?"":(v("drvBack")||v("drvGo")),pasGo:v("pasGo"),pasBack:oneWay()?"":(v("pasBack")||v("pasGo")),
     alc:st.alc.map((a,i)=>needLeg(i)?a:null),tOut:v("tOut"),tIn:v("tIn"),mOut:+v("mOut"),mIn:+v("mIn"),km:+v("mIn")-+v("mOut"),
-    toll:st.toll,tollFrom:v("tollFrom"),tollTo:v("tollTo"),tollB:st.tollB||"無",tollBFrom:v("tollBFrom"),tollBTo:v("tollBTo"),fuel:v("fuel"),note:v("note"),checks:"全部よし",
+    toll:st.toll,tollFrom:v("tollFrom"),tollTo:v("tollTo"),tollB:oneWay()?"":(st.tollB||"無"),tollBFrom:oneWay()?"":v("tollBFrom"),tollBTo:oneWay()?"":v("tollBTo"),fuel:v("fuel"),note:v("note"),checks:"全部よし",
     by:who};
   if(!me.name)LS.set("unten_who",who);
   // Googleへ送る（設定が空なら試作：このスマホの中だけ）
@@ -398,10 +414,10 @@ $("saveBtn").onclick=async()=>{
   const lm=JSON.parse(LS.get(LASTM)||"{}");lm[$("car").value]=rec.mIn;LS.set(LASTM,JSON.stringify(lm));
   addHist("purpose",rec.purpose);addHist("dest",rec.dest);addHist("safety",rec.safety);loadHist();
   const lines=[`${rec.day.replace(/-/g,"/")}（${rec.shift}）　${rec.car}（${rec.plate}）`,`目的：${rec.purpose}`,`行先：${rec.dest}`,`安全運転指示事項：${rec.safety}`,
-    `運転者：往路 ${rec.drvGo}／復路 ${rec.drvBack}`,`同乗者：往路 ${rec.pasGo||"なし"}／復路 ${rec.pasBack||"なし"}`,"酒気帯び確認："];
+    ...(rec.trip==="片道"?["片道（復路なし）",`運転者：${rec.drvGo}`,`同乗者：${rec.pasGo||"なし"}`]:[`運転者：往路 ${rec.drvGo}／復路 ${rec.drvBack}`,`同乗者：往路 ${rec.pasGo||"なし"}／復路 ${rec.pasBack||"なし"}`]),"酒気帯び確認："];
   rec.alc.forEach((a,i)=>a&&lines.push(`　${LEGS[i]}　酒気帯び${a.has}　検知器${a.dev||"有"}${(a.dev||"有")==="有"?" "+(a.val||0)+"mg/L":""}　${a.method}　${a.who}　${a.time}`));
-  lines.push(`時間：${rec.tOut} → ${rec.tIn}`,`メーター：${rec.mOut.toLocaleString()} → ${rec.mIn.toLocaleString()}（${rec.km.toLocaleString()}km）`,
-    `有料道路（往路）：${rec.toll}${rec.toll==="有"?"（"+rec.tollFrom+"～"+rec.tollTo+"）":""}`,`有料道路（復路）：${rec.tollB}${rec.tollB==="有"?"（"+rec.tollBFrom+"～"+rec.tollBTo+"）":""}`,`燃料補給：${rec.fuel?rec.fuel+"L":"なし"}`);
+  lines.push(`時間：${rec.tOut} → ${rec.tIn}${rec.trip==="片道"?"（着）":""}`,`メーター：${rec.mOut.toLocaleString()} → ${rec.mIn.toLocaleString()}（${rec.km.toLocaleString()}km）`,
+    `有料道路（往路）：${rec.toll}${rec.toll==="有"?"（"+rec.tollFrom+"～"+rec.tollTo+"）":""}`,...(rec.trip==="片道"?[]:[`有料道路（復路）：${rec.tollB}${rec.tollB==="有"?"（"+rec.tollBFrom+"～"+rec.tollBTo+"）":""}`]),`燃料補給：${rec.fuel?rec.fuel+"L":"なし"}`);
   if(rec.note)lines.push("指示事項など："+rec.note);
   lines.push("点検：全部よし","入れた人："+rec.by);
   $("dlgHead").innerHTML=head;$("preview").textContent=lines.join("\n");$("dlg").showModal();
@@ -411,7 +427,7 @@ $("saveBtn").onclick=async()=>{
 };
 function reset(){
   LS.del(KEY);$("savedMsg").textContent="";FIELDS.forEach(f=>$(f).value="");
-  st={shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
+  st={trip:"往復",shift:"昼",toll:"無",tollB:"無",alc:LEGS.map(()=>({has:"無",dev:"有",method:"対面",who:"",time:"",val:"0.00"})),checks:CHECKS.map(()=>false)};
   load();
 }
 {let armT=0;const cb=$("clearBtn"),cbTxt=cb.textContent;
